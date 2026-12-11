@@ -1,6 +1,8 @@
-.idea/
-.vscode/
+.env.local
+.env.docker
+*.pyc
 __pycache__/
+venv/
+media/
+db.sqlite3
 .DS_Store
-*.log
-*.sqlite3

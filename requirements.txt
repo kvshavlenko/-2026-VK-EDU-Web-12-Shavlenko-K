@@ -1,0 +1,12 @@
+Django>=4.2,<5.0
+psycopg2-binary
+django-environ
+django-debug-toolbar
+Faker
+Pillow
+celery
+redis
+django-redis
+redbeat
+requests
+packaging

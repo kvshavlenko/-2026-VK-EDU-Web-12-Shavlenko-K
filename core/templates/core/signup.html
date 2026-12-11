@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4 border-bottom border-secondary pb-2">
+    <h1 class="fs-4 fw-bold mb-0 text-white">Registration</h1>
+</div>
+<div class="card bg-dark-gray p-4 shadow-sm">
+    <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+        {% for field in form %}
+            <div class="mb-3">
+                <label for="{{ field.id_for_label }}" class="form-label text-white">{{ field.label }}</label>
+                <input type="{{ field.field.widget.input_type }}"
+                       name="{{ field.html_name }}"
+                       id="{{ field.id_for_label }}"
+                       class="form-control {% if field.errors %}is-invalid{% endif %}"
+                       {% if field.value %}value="{{ field.value }}"{% endif %}
+                       {% if field.field.required %}required{% endif %}>
+                {% if field.errors %}
+                    <div class="invalid-feedback d-block">{{ field.errors }}</div>
+                {% endif %}
+                {% if field.help_text %}
+                    <div class="form-text text-light-gray">{{ field.help_text }}</div>
+                {% endif %}
+            </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-green px-4 mt-2">Register!</button>
+    </form>
+</div>
+{% endblock %}

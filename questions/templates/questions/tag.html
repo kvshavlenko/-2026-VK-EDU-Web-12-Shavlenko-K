@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+    <div class="d-flex align-items-center gap-3 mb-4 border-bottom border-secondary pb-2">
+        <h1 class="fs-4 fw-bold mb-0 text-white">Вопросы с тегом: {{ tag_name }}</h1>
+    </div>
+
+    {% if empty %}
+        <div class="card bg-dark-gray shadow-sm">
+            <div class="card-body p-4 text-center">
+                <p class="text-light-gray mb-0">Пока нет ни одного вопроса с тегом «{{ tag_name }}»</p>
+            </div>
+        </div>
+    {% else %}
+        {% for question in page_obj %}
+            {% include 'questions/includes/question_card.html' %}
+        {% endfor %}
+
+        {% include 'questions/includes/pagination.html' %}
+    {% endif %}
+
+    <!-- ОБНОВЛЕННЫЙ СКРИПТ ДЛЯ AJAX (отправляет type: 'up' или 'down') -->
+    <script>
+    (function() {
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        const csrftoken = getCookie('csrftoken');
+
+        document.querySelectorAll('.like-btn').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const url = btn.getAttribute('data-url');
+                
+                // Определяем тип действия: лайк (up) или дизлайк (down)
+                const type = btn.classList.contains('btn-outline-success') ? 'up' : 'down';
+                const container = btn.parentElement;
+                const ratingEl = container.querySelector('.rating-value');
+
+                const formData = new FormData();
+                formData.append('type', type);
+
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrftoken,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: formData // <-- ВАЖНО: отправляем данные в теле запроса
+                })
+                .then(function(response) {
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return response.json();
+                })
+                .then(function(data) {
+                    if (data.error) {
+                        alert(data.error);
+                    } else {
+                        ratingEl.textContent = data.rating;
+                    }
+                })
+                .catch(function(err) {
+                    console.error('Ошибка AJAX:', err);
+                });
+            });
+        });
+    })();
+    </script>
+{% endblock %}

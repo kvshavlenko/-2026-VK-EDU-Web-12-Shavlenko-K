@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+    <!-- Строка поиска (DZ5) -->
+    <div class="mb-4 position-relative">
+        <input type="text" id="search-input" class="form-control bg-dark text-white border-secondary" placeholder="Поиск по вопросам..." autocomplete="off">
+        <ul id="suggestions-list" class="list-group position-absolute w-100 z-3" style="display: none; max-height: 300px; overflow-y: auto;"></ul>
+    </div>
+
+    <div class="row">
+        <!-- Левая колонка: Вопросы -->
+        <div class="col-md-8">
+            <div class="d-flex align-items-center gap-3 mb-4 border-bottom border-secondary pb-2">
+                <h1 class="fs-4 fw-bold mb-0 text-white">New Questions</h1>
+                <a href="{% url 'questions:hot' %}" class="fs-6 text-decoration-none text-light-gray link-white">Hot Questions</a>
+            </div>
+
+            {% if empty %}
+                <div class="card bg-dark-gray shadow-sm">
+                    <div class="card-body p-4 text-center">
+                        <p class="text-light-gray mb-0">Пока нет ни одного вопроса</p>
+                    </div>
+                </div>
+            {% else %}
+                {% for question in page_obj %}
+                    {% include 'questions/includes/question_card.html' %}
+                {% endfor %}
+
+                {% include 'questions/includes/pagination.html' %}
+            {% endif %}
+        </div>
+
+        <!-- Правая колонка: Теги и Лучшие (DZ5) -->
+        <div class="col-md-4">
+            <div class="card bg-dark-gray shadow-sm mb-4">
+                <div class="card-header border-secondary text-white fw-bold">Popular Tags</div>
+                <div class="card-body d-flex flex-wrap gap-2">
+                    {% for tag in popular_tags %}
+                        <a href="{% url 'questions:tag' tag_name=tag.name %}" class="badge tag-badge text-decoration-none">{{ tag.name }} ({{ tag.count }})</a>
+                    {% empty %}
+                        <span class="text-light-gray small">Нет данных</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="card bg-dark-gray shadow-sm">
+                <div class="card-header border-secondary text-white fw-bold">Best Members</div>
+                <ul class="list-group list-group-flush bg-transparent">
+                    {% for member in best_members %}
+                        <li class="list-group-item bg-dark-gray text-light-gray border-secondary">
+                            {{ member.username }} <span class="badge bg-secondary float-end">{{ member.count }}</span>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item bg-dark-gray text-light-gray border-secondary">Нет данных</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Скрипт для лайков и поиска -->
+    <script>
+    (function() {
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        const csrftoken = getCookie('csrftoken');
+
+        // AJAX Лайки
+        document.querySelectorAll('.like-btn').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const url = btn.getAttribute('data-url');
+                const type = btn.classList.contains('btn-outline-success') ? 'up' : 'down';
+                const container = btn.parentElement;
+                const ratingEl = container.querySelector('.rating-value');
+
+                const formData = new FormData();
+                formData.append('type', type);
+
+                fetch(url, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrftoken, 'X-Requested-With': 'XMLHttpRequest' },
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) alert(data.error);
+                    else ratingEl.textContent = data.rating;
+                })
+                .catch(err => console.error('Ошибка AJAX:', err));
+            });
+        });
+
+        // Поиск с debounce (DZ5)
+        let timeout;
+        const searchInput = document.getElementById('search-input');
+        const suggestionsList = document.getElementById('suggestions-list');
+
+        searchInput.addEventListener('input', function(e) {
+            clearTimeout(timeout);
+            const q = e.target.value;
+
+            if (q.length < 2) {
+                suggestionsList.style.display = 'none';
+                return;
+            }
+
+            timeout = setTimeout(() => {
+                fetch(`/api/search/?q=${encodeURIComponent(q)}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        suggestionsList.innerHTML = '';
+                        if (data.suggestions.length > 0) {
+                            data.suggestions.forEach(item => {
+                                const li = document.createElement('li');
+                                li.className = 'list-group-item list-group-item-action bg-dark text-white border-secondary cursor-pointer';
+                                li.innerHTML = `<a href="/question/${item.id}/" class="text-decoration-none text-white">${item.title}</a>`;
+                                suggestionsList.appendChild(li);
+                            });
+                            suggestionsList.style.display = 'block';
+                        } else {
+                            suggestionsList.style.display = 'none';
+                        }
+                    });
+            }, 300); // Задержка 300мс
+        });
+
+        // Скрываем поиск при клике вне его
+        document.addEventListener('click', function(e) {
+            if (!searchInput.contains(e.target) && !suggestionsList.contains(e.target)) {
+                suggestionsList.style.display = 'none';
+            }
+        });
+    })();
+    </script>
+{% endblock %}
