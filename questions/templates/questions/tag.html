@@ -14,68 +14,10 @@
         </div>
     {% else %}
         {% for question in page_obj %}
-        <div class="card mb-3 bg-dark-gray shadow-sm">
-            <div class="card-body p-4">
-                <div class="d-flex gap-3">
-                    <div class="flex-shrink-0">
-                        <img src="{% static 'img/avatar.png' %}" alt="Avatar" class="q-avatar">
-                    </div>
-                    <div class="flex-grow-1">
-                        <h2 class="card-title fs-5 mb-2">
-                            <a href="{% url 'questions:question' pk=question.pk %}" class="text-decoration-none text-white link-white">{{ question.title }}</a>
-                        </h2>
-                        <p class="card-text text-light-gray mb-2">
-                            {{ question.text }}
-                        </p>
-                        <p class="text-light-gray small mb-3">asked {{ question.created_at|timesince }} ago</p>
-                        
-                        <div class="d-flex flex-wrap gap-3 align-items-center">
-                            <a href="{% url 'questions:question' pk=question.pk %}" class="small link-answers">answers ({{ question.answers_count }})</a>
-                            
-                            <div class="d-flex gap-1">
-                                {% for tag in question.tags.all %}
-                                    <a href="{% url 'questions:tag' tag_name=tag.name %}" class="badge tag-badge text-decoration-none">{{ tag.name }}</a>
-                                {% endfor %}
-                            </div>
-                            
-                            <!-- Логика AJAX и состояния для неавторизованных -->
-                            <div class="ms-auto d-flex align-items-center gap-2 text-light-gray small">
-                                {% if user.is_authenticated %}
-                                    <button type="button" class="btn btn-sm btn-outline-success py-0 px-2 like-btn" data-url="{% url 'questions:ajax_like_question' pk=question.pk %}" title="Поставить лайк">▲</button>
-                                    <span class="fw-bold rating-value">{{ question.likes|default:0 }}</span>
-                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 like-btn" data-url="{% url 'questions:ajax_like_question' pk=question.pk %}" title="Поставить дизлайк">▼</button>
-                                {% else %}
-                                    <button type="button" class="btn btn-sm btn-outline-success py-0 px-2" disabled title="Войдите, чтобы поставить лайк">▲</button>
-                                    <span class="fw-bold rating-value">{{ question.likes|default:0 }}</span>
-                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" disabled title="Войдите, чтобы поставить дизлайк">▼</button>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+            {% include 'questions/includes/question_card.html' %}
         {% endfor %}
 
-        <nav aria-label="Page navigation" class="mt-4 mb-5">
-            <ul class="pagination justify-content-center">
-                {% if page_obj.has_previous %}
-                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">&laquo;</a></li>
-                {% endif %}
-
-                {% for num in page_obj.paginator.page_range %}
-                    {% if page_obj.number == num %}
-                        <li class="page-item active"><span class="page-link">{{ num }}</span></li>
-                    {% else %}
-                        <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
-                    {% endif %}
-                {% endfor %}
-
-                {% if page_obj.has_next %}
-                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">&raquo;</a></li>
-                {% endif %}
-            </ul>
-        </nav>
+        {% include 'questions/includes/pagination.html' %}
     {% endif %}
 
     <!-- ОБНОВЛЕННЫЙ СКРИПТ ДЛЯ AJAX (отправляет type: 'up' или 'down') -->

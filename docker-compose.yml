@@ -1,4 +1,4 @@
-version: '3.8'
+
 
 services:
   db:
@@ -15,6 +15,14 @@ services:
     networks:
       - app_network
 
+  redis:
+    image: redis:7-alpine
+    container_name: askpupkin_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - app_network
+
   web:
     build: .
     container_name: askpupkin_web
@@ -28,6 +36,54 @@ services:
       - .env.docker
     depends_on:
       - db
+      - redis
+    networks:
+      - app_network
+
+  celery:
+    build: .
+    container_name: askpupkin_celery
+    command: celery -A application worker --loglevel=info
+    volumes:
+      - .:/app
+    env_file:
+      - .env.docker
+    depends_on:
+      - db
+      - redis
+    networks:
+      - app_network
+
+  celerybeat:
+    build: .
+    container_name: askpupkin_celerybeat
+    command: celery -A application beat --loglevel=info
+    volumes:
+      - .:/app
+    env_file:
+      - .env.docker
+    depends_on:
+      - redis
+    networks:
+      - app_network
+
+  centrifugo:
+    image: centrifugo/centrifugo:v5
+    container_name: askpupkin_centrifugo
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./centrifugo.json:/centrifugo.json
+    command: centrifugo -c /centrifugo.json
+    networks:
+      - app_network
+
+  maildev:
+    image: maildev/maildev
+    container_name: askpupkin_maildev
+    ports:
+      - "1080:1080"
+      - "1025:1025"
     networks:
       - app_network
 

@@ -20,6 +20,13 @@ class SignupForm(UserCreationForm):
         model = User
         fields = ('username', 'first_name', 'email', 'password1', 'password2')
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['username'].help_text = 'Обязательное. До 150 символов. Буквы, цифры и @/./+/-/_'
+        self.fields['first_name'].help_text = 'Как к вам обращаться'
+        self.fields['email'].help_text = 'Нужен для уведомлений о новых ответах'
+        self.fields['password2'].help_text = 'Введите тот же пароль для подтверждения'
+
     def clean_email(self):
         email = self.cleaned_data.get('email')
         if User.objects.filter(email=email).exists():

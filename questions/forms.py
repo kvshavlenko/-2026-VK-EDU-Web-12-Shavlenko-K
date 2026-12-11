@@ -1,40 +1,54 @@
 from django import forms
-from .models import Question, Answer, Tag
+from .models import Question, Answer
+from core.models import Tag
+
 
 class QuestionForm(forms.ModelForm):
-    tags_input = forms.CharField(
-        label='Теги (через запятую)',
-        required=True,
-        help_text='Например: python, django, web'
+    tags = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control bg-dark text-white',
+            'placeholder': 'Теги через запятую'
+        }),
+        label='Теги'
     )
 
     class Meta:
         model = Question
         fields = ('title', 'text')
-
-    def clean_tags_input(self):
-        tags_str = self.cleaned_data.get('tags_input')
-        if not tags_str.strip():
-            raise forms.ValidationError('Укажите хотя бы один тег.')
-        return tags_str
+        widgets = {
+            'title': forms.TextInput(attrs={
+                'class': 'form-control bg-dark text-white',
+                'placeholder': 'Заголовок'
+            }),
+            'text': forms.Textarea(attrs={
+                'class': 'form-control bg-dark text-white',
+                'rows': 4,
+                'placeholder': 'Текст вопроса'
+            }),
+        }
 
     def save(self, commit=True):
-        question = super().save(commit=False)
+        instance = super().save(commit=False)
         if commit:
-            question.save()
-            
-        tags_str = self.cleaned_data.get('tags_input')
-        tag_names = [name.strip().lower() for name in tags_str.split(',') if name.strip()]
-        
-        tags = []
-        for name in tag_names:
-            tag, created = Tag.objects.get_or_create(name=name)
-            tags.append(tag)
-            
-        question.tags.set(tags)
-        return question
+            instance.save()
+            tags_str = self.cleaned_data.get('tags', '')
+            if tags_str:
+                tag_names = [t.strip() for t in tags_str.split(',') if t.strip()]
+                for name in tag_names:
+                    tag, _ = Tag.objects.get_or_create(name=name)
+                    instance.tags.add(tag)
+        return instance
+
 
 class AnswerForm(forms.ModelForm):
     class Meta:
         model = Answer
         fields = ('text',)
+        widgets = {
+            'text': forms.Textarea(attrs={
+                'class': 'form-control bg-dark text-white',
+                'rows': 4,
+                'placeholder': 'Напишите ваш ответ...'
+            }),
+        }
